@@ -1,39 +1,6 @@
 package com.ncorti.kotlin.template.app
+import android.Manifest; import android.content.Intent; import android.graphics.Color; import android.net.Uri; import android.os.*; import android.preference.PreferenceManager; import android.provider.Settings; import android.text.InputType; import android.view.Gravity; import android.widget.*; import androidx.appcompat.app.AppCompatActivity; import androidx.core.app.ActivityCompat; import org.osmdroid.config.Configuration; import org.osmdroid.tileprovider.tilesource.TileSourceFactory; import org.osmdroid.util.GeoPoint; import org.osmdroid.views.MapView; class MainActivity : AppCompatActivity() { override fun onCreate(savedInstanceState: Bundle?) { super.onCreate(savedInstanceState); Configuration.getInstance().load(this, PreferenceManager.getDefaultSharedPreferences(this)); ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION), 100); if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(this)) { startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName"))) }; val root = FrameLayout(this); val map = MapView(this).apply { setTileSource(TileSourceFactory.MAPNIK); setMultiTouchControls(true); controller.setZoom(16.0); controller.setCenter(GeoPoint(-6.175392, 106.827153)) }; val pin = ImageView(this).apply { setImageResource(android.R.drawable.ic_menu_mylocation) }; val topBar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setBackgroundColor(Color.parseColor("#CCFFFFFF")); setPadding(16, 16, 16, 16) }; val inputLat = EditText(this).apply { hint = "Latitude"; inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL or InputType.TYPE_NUMBER_FLAG_SIGNED; layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f) }; val inputLon = EditText(this).apply { hint = "Longitude"; inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL or InputType.TYPE_NUMBER_FLAG_SIGNED; layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f) }; val btnGo = Button(this).apply { text = "Cari"; setOnClickListener { val lat = inputLat.text.toString().toDoubleOrNull(); val lon = inputLon.text.toString().toDoubleOrNull(); if (lat != null && lon != null) map.controller.animateTo(GeoPoint(lat, lon)) else Toast.makeText(this@MainActivity, "Format salah", Toast.LENGTH_SHORT).show() } }; topBar.addView(inputLat); topBar.addView(inputLon); topBar.addView(btnGo); val btnLayout = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; setPadding(0, 0, 0, 24) }; val btnStart = Button(this).apply { text = "Mulai Fake GPS"; setOnClickListener { val center = map.mapCenter; val intent = Intent(this@MainActivity, MockLocationService::class.java).apply { putExtra("LAT", center.latitude); putExtra("LON", center.longitude) }; if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(intent) else startService(intent); Toast.makeText(this@MainActivity, "Joystick Aktif!", Toast.LENGTH_SHORT).show() } }; val btnStop = Button(this).apply { text = "Hentikan"; setOnClickListener { stopService(Intent(this@MainActivity, MockLocationService::class.java)); Toast.makeText(this@MainActivity, "Fake GPS Dihentikan", Toast.LENGTH_SHORT).show() } }; btnLayout.addView(btnStart); btnLayout.addView(btnStop); root.addView(map); root.addView(pin, FrameLayout.LayoutParams(100, 100, Gravity.CENTER)); root.addView(topBar, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.TOP)); root.addView(btnLayout, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM)); setContentView(root) } }
 
-import android.content.Intent
-import android.os.Bundle
-import android.view.View
-import androidx.appcompat.app.AppCompatActivity
-import com.ncorti.kotlin.template.app.databinding.ActivityMainBinding
-import com.ncorti.kotlin.template.library.FactorialCalculator
-import com.ncorti.kotlin.template.library.android.ToastUtil
-
-class MainActivity : AppCompatActivity() {
-
-    private lateinit var binding: ActivityMainBinding
-
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        binding = ActivityMainBinding.inflate(layoutInflater)
-        setContentView(binding.root)
-
-        binding.buttonCompute.setOnClickListener {
-            val message = if (binding.editTextFactorial.text.isNotEmpty()) {
-                val input = binding.editTextFactorial.text.toString().toLong()
-                val result = try {
-                    FactorialCalculator.computeFactorial(input).toString()
-                } catch (ex: IllegalStateException) {
-                    "Error: ${ex.message}"
-                }
-
-                binding.textResult.text = result
-                binding.textResult.visibility = View.VISIBLE
-                getString(R.string.notification_title, result)
-            } else {
-                getString(R.string.please_enter_a_number)
-            }
-            ToastUtil.showToast(this, message)
-        }
 
         binding.buttonAppcompose.setOnClickListener {
             val intent = Intent(it.context, ComposeActivity::class.java)
